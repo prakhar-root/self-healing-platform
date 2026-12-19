@@ -17,7 +17,7 @@ scrape_configs:
     params:
       module: [http_2xx]
     static_configs:
-      - targets: ["http://host.docker.internal:8080"]
+      - targets: ["http://host.docker.internal:8081"]
         labels:
           resource_id: order-service
     relabel_configs:
