@@ -1,7 +1,10 @@
 ---
-- hosts: localhost
+- name: Restart the failing container
+  hosts: localhost
+  connection: local
   tasks:
-    - name: Restart the failing container
+    - name: Restart the Docker container
       community.docker.docker_container:
         name: "{{ resource_id }}"
+        state: started
         restart: true
