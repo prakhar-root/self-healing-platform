@@ -1,0 +1,23 @@
+replicaCount: 1
+
+images:
+  ingestion:
+    repository: self-healing/alert-ingestion
+    tag: latest
+    pullPolicy: IfNotPresent
+  correlation:
+    repository: self-healing/correlation-engine
+    tag: latest
+    pullPolicy: IfNotPresent
+  remediation:
+    repository: self-healing/remediation-service
+    tag: latest
+    pullPolicy: IfNotPresent
+
+services:
+  ingestion:
+    port: 8000
+  correlation:
+    port: 8001
+  remediation:
+    port: 8002

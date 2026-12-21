@@ -8,77 +8,145 @@ import time
 from fastapi import FastAPI
 import requests
 
-# Inside Docker this is set to http://correlation-engine:8001
-CORRELATION_ENGINE = os.environ.get("CORRELATION_ENGINE", "http://localhost:8001")
+CORRELATION_ENGINE = os.environ.get(
+    "CORRELATION_ENGINE", "http://localhost:8001"
+)
 
-# How often the service checks for open incidents (seconds)
+REMEDIATION_MODE = os.environ.get("REMEDIATION_MODE", "docker").lower()
+
 CHECK_INTERVAL = 10
-# An incident must be quiet for this long before we act on it, so related
-# alerts that arrive a few seconds later can still join the same incident
 SETTLE_SECONDS = 15
 
 REMEDIATION_MAP = {
-    "HighCPU": "scale_service.yml",
-    "ContainerCrash": "restart_container.yml",
-    "HealthCheckFailed": "restart_container.yml",
+    "HighCPU": "scale",
+    "ContainerCrash": "restart",
+    "HealthCheckFailed": "restart",
 }
 
-# Makes sure only one remediation run happens at a time
 run_lock = threading.Lock()
 
 
 def mark_incident(incident_id, status):
-    # Tell the Correlation Engine how this incident ended
-    requests.post(
+    response = requests.post(
         f"{CORRELATION_ENGINE}/incidents/{incident_id}/resolve",
         params={"status": status},
+        timeout=10,
     )
+    response.raise_for_status()
+
+
+def run_docker_remediation(action, resource_id):
+    playbook = {
+        "scale": "scale_service.yml",
+        "restart": "restart_container.yml",
+    }[action]
+
+    result = subprocess.run(
+        [
+            "ansible-playbook",
+            playbook,
+            "-e",
+            f"resource_id={resource_id}",
+        ],
+        timeout=120,
+    )
+
+    return result.returncode == 0, playbook
+
+
+def run_kubernetes_remediation(action, resource_id):
+    from kubernetes_remediation import (
+        restart_deployment,
+        scale_deployment,
+    )
+
+    if action == "restart":
+        result = restart_deployment(resource_id)
+    else:
+        result = scale_deployment(resource_id)
+
+    return result.get("status") == "success", result
 
 
 def remediate_open_incidents(min_age_seconds=0):
     with run_lock:
-        incidents = requests.get(f"{CORRELATION_ENGINE}/incidents").json()
+        incidents = requests.get(
+            f"{CORRELATION_ENGINE}/incidents",
+            timeout=10,
+        ).json()
+
         results = []
 
         for inc in incidents:
-            # Skip incidents that are still receiving new alerts
-            age = (datetime.utcnow() - datetime.fromisoformat(inc["last_seen"])).total_seconds()
+            age = (
+                datetime.utcnow()
+                - datetime.fromisoformat(inc["last_seen"])
+            ).total_seconds()
+
             if age < min_age_seconds:
                 continue
 
-            playbook = None
+            action = None
+
             for alertname in inc["alerts"]:
                 if alertname in REMEDIATION_MAP:
-                    playbook = REMEDIATION_MAP[alertname]
+                    action = REMEDIATION_MAP[alertname]
                     break
 
-            if playbook is None:
-                print(f"No known fix for {inc['resource_id']} - escalating")
-                mark_incident(inc["incident_id"], "escalated")
-                results.append({"incident_id": inc["incident_id"], "action": "escalated"})
+            incident_id = inc["incident_id"]
+            resource_id = inc["resource_id"]
+
+            if action is None:
+                print(f"No known fix for {resource_id} - escalating")
+                mark_incident(incident_id, "escalated")
+                results.append({
+                    "incident_id": incident_id,
+                    "action": "escalated",
+                    "reason": "No known remediation",
+                })
                 continue
 
-            print(f"Running {playbook} for {inc['resource_id']}")
-            run = subprocess.run([
-                "ansible-playbook", playbook,
-                "-e", f"resource_id={inc['resource_id']}",
-            ])
+            try:
+                print(
+                    f"Mode={REMEDIATION_MODE}: "
+                    f"{action} for {resource_id}"
+                )
 
-            if run.returncode == 0:
-                mark_incident(inc["incident_id"], "auto_resolved")
+                if REMEDIATION_MODE == "kubernetes":
+                    success, details = run_kubernetes_remediation(
+                        action, resource_id
+                    )
+                elif REMEDIATION_MODE == "docker":
+                    success, details = run_docker_remediation(
+                        action, resource_id
+                    )
+                else:
+                    raise ValueError(
+                        f"Unsupported remediation mode: {REMEDIATION_MODE}"
+                    )
+
+                if success:
+                    mark_incident(incident_id, "auto_resolved")
+                    results.append({
+                        "incident_id": incident_id,
+                        "action": "auto_resolved",
+                        "details": details,
+                    })
+                else:
+                    mark_incident(incident_id, "escalated")
+                    results.append({
+                        "incident_id": incident_id,
+                        "action": "escalated",
+                        "details": details,
+                    })
+
+            except Exception as error:
+                print(f"Remediation failed: {error}")
+                mark_incident(incident_id, "escalated")
                 results.append({
-                    "incident_id": inc["incident_id"],
-                    "action": "auto_resolved",
-                    "playbook": playbook,
-                })
-            else:
-                print(f"{playbook} failed - escalating")
-                mark_incident(inc["incident_id"], "escalated")
-                results.append({
-                    "incident_id": inc["incident_id"],
+                    "incident_id": incident_id,
                     "action": "escalated",
-                    "playbook": playbook,
-                    "reason": "playbook failed",
+                    "reason": str(error),
                 })
 
         return results
@@ -87,16 +155,21 @@ def remediate_open_incidents(min_age_seconds=0):
 def auto_remediation_loop():
     while True:
         try:
-            remediate_open_incidents(min_age_seconds=SETTLE_SECONDS)
+            remediate_open_incidents(
+                min_age_seconds=SETTLE_SECONDS
+            )
         except Exception as error:
             print(f"Auto-remediation check failed: {error}")
+
         time.sleep(CHECK_INTERVAL)
 
 
 @asynccontextmanager
 async def lifespan(app):
-    # Start the background loop when the service starts
-    threading.Thread(target=auto_remediation_loop, daemon=True).start()
+    threading.Thread(
+        target=auto_remediation_loop,
+        daemon=True,
+    ).start()
     yield
 
 
@@ -105,17 +178,22 @@ app = FastAPI(lifespan=lifespan)
 
 @app.get("/")
 def home():
-    return {"message": "Remediation Service is running"}
+    return {
+        "message": "Remediation Service is running",
+        "mode": REMEDIATION_MODE,
+    }
 
 
 @app.get("/check")
 def check_incidents():
-    incidents = requests.get(f"{CORRELATION_ENGINE}/incidents").json()
-    print(f"Found {len(incidents)} open incident(s)")
+    incidents = requests.get(
+        f"{CORRELATION_ENGINE}/incidents",
+        timeout=10,
+    ).json()
+
     return incidents
 
 
 @app.get("/remediate")
 def remediate():
-    # Manual trigger: act on open incidents right now, no waiting
     return remediate_open_incidents(min_age_seconds=0)
