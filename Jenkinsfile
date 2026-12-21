@@ -136,6 +136,38 @@ pipeline {
                 '''
             }
         }
+
+        stage('Verify Monitoring Stack') {
+            steps {
+                sh """
+                    set -e
+                    echo "===== VERIFYING MONITORING STACK ====="
+
+                    docker run --rm --network kind --volumes-from jenkins \\
+                      -e KUBECONFIG=/var/jenkins_home/.kube/config \\
+                      "$KUBE_TOOL_IMAGE" \\
+                      kubectl rollout status deployment/prometheus -n "$KUBE_NAMESPACE" --timeout=180s
+
+                    docker run --rm --network kind --volumes-from jenkins \\
+                      -e KUBECONFIG=/var/jenkins_home/.kube/config \\
+                      "$KUBE_TOOL_IMAGE" \\
+                      kubectl rollout status deployment/alertmanager -n "$KUBE_NAMESPACE" --timeout=180s
+
+                    docker run --rm --network kind --volumes-from jenkins \\
+                      -e KUBECONFIG=/var/jenkins_home/.kube/config \\
+                      "$KUBE_TOOL_IMAGE" \\
+                      kubectl rollout status deployment/blackbox-exporter -n "$KUBE_NAMESPACE" --timeout=180s
+
+                    docker run --rm --network kind --volumes-from jenkins \\
+                      -e KUBECONFIG=/var/jenkins_home/.kube/config \\
+                      "$KUBE_TOOL_IMAGE" \\
+                      kubectl rollout status deployment/grafana -n "$KUBE_NAMESPACE" --timeout=180s
+
+                    echo "===== MONITORING STACK READY ====="
+                """
+            }
+
+        }
     }
 
     post {
