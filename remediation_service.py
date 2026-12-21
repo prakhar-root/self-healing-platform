@@ -127,18 +127,36 @@ def remediate_open_incidents(min_age_seconds=0):
 
                 if success:
                     mark_incident(incident_id, "auto_resolved")
-                    results.append({
-                        "incident_id": incident_id,
-                        "action": "auto_resolved",
-                        "details": details,
-                    })
+
+                    if REMEDIATION_MODE == "docker":
+                        results.append({
+                            "incident_id": incident_id,
+                            "action": "auto_resolved",
+                            "playbook": details,
+                        })
+                    else:
+                        results.append({
+                            "incident_id": incident_id,
+                            "action": "auto_resolved",
+                            "details": details,
+                        })
+
                 else:
                     mark_incident(incident_id, "escalated")
-                    results.append({
-                        "incident_id": incident_id,
-                        "action": "escalated",
-                        "details": details,
-                    })
+
+                    if REMEDIATION_MODE == "docker":
+                        results.append({
+                            "incident_id": incident_id,
+                            "action": "escalated",
+                            "reason": "playbook failed",
+                            "playbook": details,
+                        })
+                    else:
+                        results.append({
+                            "incident_id": incident_id,
+                            "action": "escalated",
+                            "details": details,
+                        })
 
             except Exception as error:
                 print(f"Remediation failed: {error}")
