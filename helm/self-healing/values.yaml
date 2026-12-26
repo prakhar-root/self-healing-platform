@@ -64,3 +64,15 @@ monitoring:
       limits:
         cpu: 300m
         memory: 220Mi
+
+  # Additive Kubernetes workload-state monitoring.
+  kubeStateMetrics:
+    enabled: true
+    image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.13.0
+    resources:
+      requests:
+        cpu: 25m
+        memory: 48Mi
+      limits:
+        cpu: 100m
+        memory: 96Mi

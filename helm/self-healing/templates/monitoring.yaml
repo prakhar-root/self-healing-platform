@@ -27,6 +27,10 @@ data:
         static_configs:
           - targets: ["blackbox-exporter:9115"]
 
+      - job_name: kube-state-metrics
+        static_configs:
+          - targets: ["kube-state-metrics:8080"]
+
       - job_name: service-health
         metrics_path: /probe
         params:
@@ -55,6 +59,24 @@ data:
               severity: critical
             annotations:
               summary: "{{ "{{" }} $labels.resource_id {{ "}}" }} is not responding"
+
+          - alert: DeploymentReplicasUnavailable
+            expr: kube_deployment_spec_replicas{namespace="self-healing"} > kube_deployment_status_replicas_available{namespace="self-healing"}
+            for: 2m
+            labels:
+              severity: warning
+              resource_id: "{{ "{{" }} $labels.deployment {{ "}}" }}"
+            annotations:
+              summary: "Deployment {{ "{{" }} $labels.deployment {{ "}}" }} has fewer available than desired replicas"
+
+          - alert: KubernetesPodRestartSpike
+            expr: increase(kube_pod_container_status_restarts_total{namespace="self-healing"}[10m]) > 2
+            for: 1m
+            labels:
+              severity: warning
+              resource_id: "{{ "{{" }} $labels.pod {{ "}}" }}"
+            annotations:
+              summary: "Pod {{ "{{" }} $labels.pod {{ "}}" }} container {{ "{{" }} $labels.container {{ "}}" }} has restarted more than twice in 10 minutes"
 
 ---
 apiVersion: v1
@@ -172,6 +194,46 @@ data:
           "datasource": {"type": "prometheus", "uid": "prometheus"},
           "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
           "targets": [{"expr": "up", "legendFormat": "{{ "{{" }}job{{ "}}" }}"}]
+        },
+        {
+          "id": 5,
+          "title": "Deployment Available Replicas",
+          "type": "timeseries",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+          "targets": [{"expr": "kube_deployment_status_replicas_available{namespace=\"self-healing\"}"}]
+        },
+        {
+          "id": 6,
+          "title": "Deployment Desired Replicas",
+          "type": "timeseries",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+          "targets": [{"expr": "kube_deployment_spec_replicas{namespace=\"self-healing\"}"}]
+        },
+        {
+          "id": 7,
+          "title": "Running Pods",
+          "type": "stat",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 6, "w": 6, "x": 0, "y": 24},
+          "targets": [{"expr": "sum(kube_pod_status_phase{namespace=\"self-healing\",phase=\"Running\"} == 1)"}]
+        },
+        {
+          "id": 8,
+          "title": "Unhealthy Pods",
+          "type": "stat",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 6, "w": 6, "x": 6, "y": 24},
+          "targets": [{"expr": "sum(kube_pod_status_phase{namespace=\"self-healing\",phase=~\"Pending|Failed|Unknown\"} == 1)"}]
+        },
+        {
+          "id": 9,
+          "title": "Container Restarts (Last 15m)",
+          "type": "timeseries",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 24},
+          "targets": [{"expr": "sum by (pod, container) (increase(kube_pod_container_status_restarts_total{namespace=\"self-healing\"}[15m]))"}]
         }
       ]
     }
