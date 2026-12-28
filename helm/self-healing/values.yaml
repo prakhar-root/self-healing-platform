@@ -27,6 +27,7 @@ monitoring:
 
   prometheus:
     image: prom/prometheus:v2.53.0
+    cadvisorNode: devops-lab-control-plane
     resources:
       requests:
         cpu: 50m

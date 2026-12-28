@@ -1,6 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from pydantic import BaseModel
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import uuid
 
 app = FastAPI()
@@ -72,3 +72,73 @@ def resolve_incident(incident_id: str, status: str):
         return {"error": "status must be auto_resolved or escalated"}
     incidents[incident_id]["status"] = status
     return incidents[incident_id]
+
+
+def _prometheus_escape(value):
+    """Escape values used in Prometheus label strings."""
+    return (
+        str(value)
+        .replace("\\", "\\\\")
+        .replace("\n", "\\n")
+        .replace('"', '\\"')
+    )
+
+
+@app.get("/metrics")
+def prometheus_metrics():
+    """Expose current in-memory incident state to Prometheus."""
+    lines = [
+        "# HELP self_healing_incidents Number of incidents by status.",
+        "# TYPE self_healing_incidents gauge",
+    ]
+
+    statuses = ("open", "auto_resolved", "escalated")
+
+    for status in statuses:
+        count = sum(
+            1 for incident in incidents.values()
+            if incident["status"] == status
+        )
+        lines.append(
+            f'self_healing_incidents{{status="{status}"}} {count}'
+        )
+
+    lines.extend([
+        "# HELP self_healing_incident_info Incident details; each alert is a series.",
+        "# TYPE self_healing_incident_info gauge",
+        "# HELP self_healing_incident_first_seen_timestamp_seconds Incident creation time.",
+        "# TYPE self_healing_incident_first_seen_timestamp_seconds gauge",
+    ])
+
+    for incident in incidents.values():
+        for alertname in incident["alerts"]:
+            labels = {
+                "incident_id": incident["incident_id"],
+                "resource_id": incident["resource_id"],
+                "alertname": alertname,
+                "severity": incident["severity"],
+                "status": incident["status"],
+            }
+
+            label_text = ",".join(
+                f'{key}="{_prometheus_escape(value)}"'
+                for key, value in labels.items()
+            )
+
+            lines.append(
+                f"self_healing_incident_info{{{label_text}}} 1"
+            )
+
+            first_seen = incident["first_seen"].replace(
+                tzinfo=timezone.utc
+            ).timestamp()
+
+            lines.append(
+                f"self_healing_incident_first_seen_timestamp_seconds"
+                f"{{{label_text}}} {first_seen}"
+            )
+
+    return Response(
+        content="\n".join(lines) + "\n",
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )

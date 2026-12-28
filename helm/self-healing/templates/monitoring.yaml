@@ -27,9 +27,23 @@ data:
         static_configs:
           - targets: ["blackbox-exporter:9115"]
 
+      - job_name: correlation-engine
+        metrics_path: /metrics
+        static_configs:
+          - targets: ["correlation-engine:8001"]
+
       - job_name: kube-state-metrics
         static_configs:
           - targets: ["kube-state-metrics:8080"]
+
+      - job_name: kubernetes-cadvisor
+        scheme: https
+        metrics_path: /api/v1/nodes/{{ .Values.monitoring.prometheus.cadvisorNode }}/proxy/metrics/cadvisor
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        static_configs:
+          - targets: ["kubernetes.default.svc:443"]
 
       - job_name: service-health
         metrics_path: /probe
@@ -68,6 +82,24 @@ data:
               resource_id: "{{ "{{" }} $labels.deployment {{ "}}" }}"
             annotations:
               summary: "Deployment {{ "{{" }} $labels.deployment {{ "}}" }} has fewer available than desired replicas"
+
+          - alert: HighCPU
+            expr: sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="self-healing",pod=~"remediation-demo-.*",container="nginx"}[2m])) > 0.05
+            for: 1m
+            labels:
+              severity: warning
+              resource_id: remediation-demo
+            annotations:
+              summary: "High CPU usage detected in {{ "{{" }} $labels.pod {{ "}}" }}"
+
+          - alert: HighMemory
+            expr: container_memory_working_set_bytes{namespace="self-healing",pod=~"remediation-demo-.*",container="nginx"} > 52428800
+            for: 2m
+            labels:
+              severity: warning
+              resource_id: remediation-demo
+            annotations:
+              summary: "High memory usage detected in {{ "{{" }} $labels.pod {{ "}}" }}"
 
           - alert: KubernetesPodRestartSpike
             expr: increase(kube_pod_container_status_restarts_total{namespace="self-healing"}[10m]) > 2
@@ -234,6 +266,103 @@ data:
           "datasource": {"type": "prometheus", "uid": "prometheus"},
           "gridPos": {"h": 8, "w": 12, "x": 12, "y": 24},
           "targets": [{"expr": "sum by (pod, container) (increase(kube_pod_container_status_restarts_total{namespace=\"self-healing\"}[15m]))"}]
+        },
+        {
+          "id": 10,
+          "title": "CPU Usage by Pod",
+          "type": "timeseries",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 32},
+          "targets": [
+            {
+              "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"self-healing\",pod=~\"remediation-demo-.*\",container=\"nginx\"}[2m]))",
+              "legendFormat": "{{ "{{" }}pod{{ "}}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {"unit": "cores"},
+            "overrides": []
+          }
+        },
+        {
+          "id": 11,
+          "title": "Memory Working Set by Pod (MiB)",
+          "type": "timeseries",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 32},
+          "targets": [
+            {
+              "expr": "container_memory_working_set_bytes{namespace=\"self-healing\",pod=~\"remediation-demo-.*\",container=\"nginx\"} / 1024 / 1024",
+              "legendFormat": "{{ "{{" }}pod{{ "}}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {"unit": "none"},
+            "overrides": []
+          }
+        }
+        ,
+        {
+          "id": 12,
+          "title": "Open Incidents",
+          "type": "stat",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 6, "w": 8, "x": 0, "y": 40},
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "self_healing_incidents{status=\"open\"}",
+              "instant": true
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "title": "Auto-Resolved Incidents",
+          "type": "stat",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 6, "w": 8, "x": 8, "y": 40},
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "self_healing_incidents{status=\"auto_resolved\"}",
+              "instant": true
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "title": "Escalated Incidents",
+          "type": "stat",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 6, "w": 8, "x": 16, "y": 40},
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "self_healing_incidents{status=\"escalated\"}",
+              "instant": true
+            }
+          ]
+        },
+        {
+          "id": 15,
+          "title": "Incident Details and Status",
+          "description": "Live incident records exported by the correlation engine.",
+          "type": "table",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 10, "w": 24, "x": 0, "y": 46},
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "self_healing_incident_info",
+              "format": "table",
+              "instant": true
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          }
         }
       ]
     }
@@ -311,6 +440,7 @@ spec:
       labels:
         app: prometheus
     spec:
+      serviceAccountName: prometheus
       containers:
         - name: prometheus
           image: {{ .Values.monitoring.prometheus.image }}
