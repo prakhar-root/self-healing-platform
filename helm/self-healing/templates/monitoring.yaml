@@ -191,88 +191,211 @@ data:
       "title": "Self-Healing Infrastructure",
       "uid": "self-healing-platform",
       "schemaVersion": 39,
-      "version": 1,
+      "version": 2,
       "refresh": "10s",
-      "time": {"from": "now-30m", "to": "now"},
+      "time": {
+        "from": "now-30m",
+        "to": "now"
+      },
       "panels": [
         {
           "id": 1,
           "title": "Remediation Demo Availability",
           "type": "stat",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 6, "w": 12, "x": 0, "y": 0},
-          "targets": [{"expr": "probe_success{job=\"service-health\"}", "legendFormat": "{{ "{{" }}resource_id{{ "}}" }}"}]
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 12,
+            "x": 0,
+            "y": 0
+          },
+          "targets": [
+            {
+              "expr": "probe_success{job=\"service-health\"}",
+              "legendFormat": "{{ "{{" }}resource_id{{ "}}" }}"
+            }
+          ]
         },
         {
           "id": 2,
           "title": "HTTP Status Code",
           "type": "timeseries",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-          "targets": [{"expr": "probe_http_status_code{job=\"service-health\"}", "legendFormat": "{{ "{{" }}resource_id{{ "}}" }}"}]
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 0
+          },
+          "targets": [
+            {
+              "expr": "probe_http_status_code{job=\"service-health\"}",
+              "legendFormat": "{{ "{{" }}resource_id{{ "}}" }}"
+            }
+          ]
         },
         {
           "id": 3,
           "title": "Probe Success",
           "type": "timeseries",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 6},
-          "targets": [{"expr": "probe_success", "legendFormat": "{{ "{{" }}instance{{ "}}" }}"}]
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 6
+          },
+          "targets": [
+            {
+              "expr": "probe_success",
+              "legendFormat": "{{ "{{" }}instance{{ "}}" }}"
+            }
+          ]
         },
         {
           "id": 4,
           "title": "Prometheus Scrape Targets",
           "type": "timeseries",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
-          "targets": [{"expr": "up", "legendFormat": "{{ "{{" }}job{{ "}}" }}"}]
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 8
+          },
+          "targets": [
+            {
+              "expr": "up",
+              "legendFormat": "{{ "{{" }}job{{ "}}" }}"
+            }
+          ]
         },
         {
           "id": 5,
           "title": "Deployment Available Replicas",
           "type": "timeseries",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
-          "targets": [{"expr": "kube_deployment_status_replicas_available{namespace=\"self-healing\"}"}]
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 16
+          },
+          "targets": [
+            {
+              "expr": "kube_deployment_status_replicas_available{namespace=\"self-healing\"}"
+            }
+          ]
         },
         {
           "id": 6,
           "title": "Deployment Desired Replicas",
           "type": "timeseries",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
-          "targets": [{"expr": "kube_deployment_spec_replicas{namespace=\"self-healing\"}"}]
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 16
+          },
+          "targets": [
+            {
+              "expr": "kube_deployment_spec_replicas{namespace=\"self-healing\"}"
+            }
+          ]
         },
         {
           "id": 7,
           "title": "Running Pods",
           "type": "stat",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 6, "w": 6, "x": 0, "y": 24},
-          "targets": [{"expr": "sum(kube_pod_status_phase{namespace=\"self-healing\",phase=\"Running\"} == 1)"}]
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 6,
+            "x": 0,
+            "y": 24
+          },
+          "targets": [
+            {
+              "expr": "sum(kube_pod_status_phase{namespace=\"self-healing\",phase=\"Running\"} == 1)"
+            }
+          ]
         },
         {
           "id": 8,
           "title": "Unhealthy Pods",
           "type": "stat",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 6, "w": 6, "x": 6, "y": 24},
-          "targets": [{"expr": "sum(kube_pod_status_phase{namespace=\"self-healing\",phase=~\"Pending|Failed|Unknown\"} == 1)"}]
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 6,
+            "x": 6,
+            "y": 24
+          },
+          "targets": [
+            {
+              "expr": "sum(kube_pod_status_phase{namespace=\"self-healing\",phase=~\"Pending|Failed|Unknown\"} == 1)"
+            }
+          ]
         },
         {
           "id": 9,
           "title": "Container Restarts (Last 15m)",
           "type": "timeseries",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 24},
-          "targets": [{"expr": "sum by (pod, container) (increase(kube_pod_container_status_restarts_total{namespace=\"self-healing\"}[15m]))"}]
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 24
+          },
+          "targets": [
+            {
+              "expr": "sum by (pod, container) (increase(kube_pod_container_status_restarts_total{namespace=\"self-healing\"}[15m]))"
+            }
+          ]
         },
         {
           "id": 10,
           "title": "CPU Usage by Pod",
           "type": "timeseries",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 32},
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 32
+          },
           "targets": [
             {
               "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"self-healing\",pod=~\"remediation-demo-.*\",container=\"nginx\"}[2m]))",
@@ -280,7 +403,9 @@ data:
             }
           ],
           "fieldConfig": {
-            "defaults": {"unit": "cores"},
+            "defaults": {
+              "unit": "cores"
+            },
             "overrides": []
           }
         },
@@ -288,8 +413,16 @@ data:
           "id": 11,
           "title": "Memory Working Set by Pod (MiB)",
           "type": "timeseries",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 32},
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 32
+          },
           "targets": [
             {
               "expr": "container_memory_working_set_bytes{namespace=\"self-healing\",pod=~\"remediation-demo-.*\",container=\"nginx\"} / 1024 / 1024",
@@ -297,17 +430,26 @@ data:
             }
           ],
           "fieldConfig": {
-            "defaults": {"unit": "none"},
+            "defaults": {
+              "unit": "none"
+            },
             "overrides": []
           }
-        }
-        ,
+        },
         {
           "id": 12,
           "title": "Open Incidents",
           "type": "stat",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 6, "w": 8, "x": 0, "y": 40},
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 0,
+            "y": 40
+          },
           "targets": [
             {
               "refId": "A",
@@ -320,8 +462,16 @@ data:
           "id": 13,
           "title": "Auto-Resolved Incidents",
           "type": "stat",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 6, "w": 8, "x": 8, "y": 40},
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 8,
+            "y": 40
+          },
           "targets": [
             {
               "refId": "A",
@@ -334,8 +484,16 @@ data:
           "id": 14,
           "title": "Escalated Incidents",
           "type": "stat",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 6, "w": 8, "x": 16, "y": 40},
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 16,
+            "y": 40
+          },
           "targets": [
             {
               "refId": "A",
@@ -349,8 +507,16 @@ data:
           "title": "Incident Details and Status",
           "description": "Live incident records exported by the correlation engine.",
           "type": "table",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 10, "w": 24, "x": 0, "y": 46},
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 10,
+            "w": 24,
+            "x": 0,
+            "y": 46
+          },
           "targets": [
             {
               "refId": "A",
@@ -363,10 +529,177 @@ data:
             "showHeader": true,
             "cellHeight": "sm"
           }
+        },
+        {
+          "id": 16,
+          "title": "Benchmark Runs by Outcome",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 56
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (mode, outcome) (self_healing_benchmark_runs_total)",
+              "legendFormat": "{{ "{{" }}mode{{ "}}" }} - {{ "{{" }}outcome{{ "}}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 17,
+          "title": "Average Detection Time",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 56
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "self_healing_benchmark_avg_detection_seconds",
+              "legendFormat": "{{ "{{" }}mode{{ "}}" }} - {{ "{{" }}scenario{{ "}}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 18,
+          "title": "Average Recovery Execution",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 64
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "self_healing_benchmark_avg_recovery_seconds",
+              "legendFormat": "{{ "{{" }}mode{{ "}}" }} - {{ "{{" }}scenario{{ "}}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 19,
+          "title": "Successful Recovery MTTR",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 64
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "self_healing_benchmark_avg_mttr_seconds",
+              "legendFormat": "{{ "{{" }}mode{{ "}}" }} - {{ "{{" }}scenario{{ "}}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 20,
+          "title": "Benchmark Success Rate",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 72
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "self_healing_benchmark_success_rate * 100",
+              "legendFormat": "{{ "{{" }}mode{{ "}}" }} - {{ "{{" }}scenario{{ "}}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 21,
+          "title": "Total Benchmark Runs",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 12,
+            "x": 12,
+            "y": 72
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(self_healing_benchmark_runs_total)",
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          }
         }
       ]
     }
-
 ---
 apiVersion: v1
 kind: Service

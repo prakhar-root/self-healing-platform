@@ -1,3 +1,15 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: benchmark-data
+  namespace: self-healing
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -12,10 +24,20 @@ spec:
       labels:
         app: correlation-engine
     spec:
+      volumes:
+        - name: benchmark-data
+          persistentVolumeClaim:
+            claimName: benchmark-data
       containers:
         - name: correlation-engine
           image: "{{ .Values.images.correlation.repository }}:{{ .Values.images.correlation.tag }}"
           imagePullPolicy: {{ .Values.images.correlation.pullPolicy }}
+          env:
+            - name: BENCHMARK_DB
+              value: /data/benchmarks.db
+          volumeMounts:
+            - name: benchmark-data
+              mountPath: /data
           ports:
             - containerPort: 8001
           readinessProbe:
